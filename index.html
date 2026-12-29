@@ -601,24 +601,24 @@ CHARS.forEach(function(c){
 });
 function charParams(c){
   return {
-    speed:7.6+c.spd*0.75,          /* 9.85 .. 11.35 m/s */
+    speed:8.4+c.spd*0.8,           /* 10.8 .. 12.4 m/s: first step gets you there */
     jumpV:10.4+c.jmp*0.95,         /* 13.25 .. 15.15 */
     power:0.9+c.pow*0.05,          /* shot speed mul */
-    reach:1.45+c.tec*0.09          /* contact reach */
+    reach:1.65+c.tec*0.1           /* contact reach 1.95..2.15 */
   };
 }
 var DIFFS=[
- {name:"やさしい",speed:.78,react:.4,err:2.5,hitErr:.30,errP:.28,jumpP:.4,specialP:.35,servePow:.55},
- {name:"ふつう",  speed:.88,react:.34,err:1.8,hitErr:.16,errP:.22,jumpP:.7,specialP:.65,servePow:.72},
- {name:"つよい",  speed:1.05,react:.14,err:.6,hitErr:.06,errP:.09,jumpP:.92,specialP:.9,servePow:.88}
+ {name:"やさしい",speed:.70,react:.48,err:2.9,hitErr:.36,errP:.34,jumpP:.32,specialP:.28,servePow:.42,dropP:.15},
+ {name:"ふつう",  speed:.82,react:.38,err:1.95,hitErr:.2,errP:.24,jumpP:.6,specialP:.55,servePow:.6,dropP:.24},
+ {name:"つよい",  speed:.96,react:.20,err:.9,hitErr:.10,errP:.13,jumpP:.85,specialP:.82,servePow:.76,dropP:.38}
 ];
 var TOURNEY_DIFFS=[
- {name:"1戦目",speed:.8,react:.36,err:2.2,hitErr:.26,errP:.2,jumpP:.45,specialP:.4,servePow:.58},
- {name:"2戦目",speed:.85,react:.32,err:1.85,hitErr:.21,errP:.18,jumpP:.55,specialP:.52,servePow:.64},
- {name:"3戦目",speed:.9,react:.28,err:1.5,hitErr:.16,errP:.16,jumpP:.66,specialP:.64,servePow:.7},
- {name:"4戦目",speed:.95,react:.23,err:1.15,hitErr:.12,errP:.14,jumpP:.78,specialP:.76,servePow:.76},
- {name:"5戦目",speed:1.0,react:.18,err:.8,hitErr:.08,errP:.11,jumpP:.88,specialP:.88,servePow:.82},
- {name:"決勝",  speed:1.07,react:.12,err:.4,hitErr:.05,errP:.08,jumpP:.95,specialP:.97,servePow:.9}
+ {name:"1戦目",speed:.72,react:.44,err:2.6,hitErr:.32,errP:.26,jumpP:.38,specialP:.32,servePow:.45,dropP:.16},
+ {name:"2戦目",speed:.77,react:.40,err:2.2,hitErr:.27,errP:.23,jumpP:.48,specialP:.44,servePow:.52,dropP:.2},
+ {name:"3戦目",speed:.82,react:.35,err:1.85,hitErr:.21,errP:.20,jumpP:.58,specialP:.56,servePow:.58,dropP:.25},
+ {name:"4戦目",speed:.87,react:.29,err:1.45,hitErr:.16,errP:.17,jumpP:.68,specialP:.66,servePow:.64,dropP:.3},
+ {name:"5戦目",speed:.92,react:.23,err:1.05,hitErr:.11,errP:.14,jumpP:.80,specialP:.78,servePow:.70,dropP:.35},
+ {name:"決勝",  speed:.99,react:.16,err:.6,hitErr:.07,errP:.10,jumpP:.90,specialP:.90,servePow:.78,dropP:.4}
 ];
 var TOURNEY_TITLES=[
  "ちびっこドロップの女王","オナラサーブの王者","めがねスナイプの名手",
@@ -649,7 +649,7 @@ var particles=[],confetti=[],trail=[],rings=[],floaters=[],impactFx=[];
 var hitStopT=0,shakeDirX=0,shakeDirY=0,netImpact=null,lastImpactSeq=0;
 var prevGaugeReady=false,prevScoreKey="";
 var reducedMotion=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-var BUILD_ID="quality-20261229-1";
+var BUILD_ID="quality-20261229-2";
 var bannerTimer=null,toastTimer=null;
 var matchId=0,rallyHits=0,lastPointMsg="";
 var timeLeft=0,goldenPoint=false;   /* tourney timer */
@@ -1017,7 +1017,7 @@ function setupPoint(first){
     held:true,lastHitter:-1,bounces:0,isServe:false,special:null,specialSide:-1,
     curve:0,bounceBoost:1,dead:false,netTouch:false,
     shotType:"",spin:0,gravMul:1,accel:0};
-  for(var j=0;j<2;j++){P[j].stamina=clamp(P[j].stamina+22,0,100);
+  for(var j=0;j<2;j++){P[j].stamina=clamp(P[j].stamina+30,0,100);
     P[j].serveAnimT=0;P[j].pendingServePower=null;P[j].pendingServeSpecial=false;
     P[j].intentOverride=null;P[j].prep=0;}
   trail.length=0;confetti.length=0;hitBuffer=[null,null];
@@ -1272,17 +1272,17 @@ function floater(x,y,text,color,big){
   floaters.push({x:x,y:y,text:text,color:color||"#ffe45e",t:0,big:!!big});
   if(floaters.length>8)floaters.shift();
 }
-function staminaMul(p){return 0.84+0.16*clamp(p.stamina,0,100)/100;}
+function staminaMul(p){return 0.88+0.12*clamp(p.stamina,0,100)/100;}
 function ballReachable(side,extra){
   var p=P[side],dir=dirOf(side);
   if(!ball||ball.held||ball.dead)return false;
   if(ball.lastHitter===side)return false;
   var dx=(ball.x-p.x)*dir;
-  var reach=p.prm.reach*(0.9+0.1*clamp(p.stamina,0,100)/100)+(extra||0)
-    -Math.max(0,Math.abs(ball.z-p.z)-0.4)*0.85;   /* corner balls are harder to reach */
-  if(dx<-1.25||dx>reach+0.85)return false;
+  var reach=p.prm.reach*(0.92+0.08*clamp(p.stamina,0,100)/100)+(extra||0)
+    -Math.max(0,Math.abs(ball.z-p.z)-0.55)*0.6;   /* corner balls are a bit harder */
+  if(dx<-1.65||dx>reach+1.15)return false;     /* generous window: stretch / behind body */
   if(ball.x*dir>1.0)return false;              /* ball already past net away */
-  if(ball.y>p.y+3.7||ball.y<0.05)return false;
+  if(ball.y>p.y+4.0||ball.y<0.05)return false;
   return true;
 }
 function beginServeAnim(side,power,special){
@@ -1341,19 +1341,19 @@ function doShot(side,opts){
   var errP;
   if(isBotSide(side)){
     var d=currentDiff(side);
-    errP=d.errP*(timing==="just"?0.6:1.3)+Math.max(0,rallyHits-3)*0.03;
-    if(Math.abs(p.vx)>6)errP+=0.09;
-    if(Math.abs(p.x)>10.4)errP+=0.05;
-    if(ball.special)errP+=0.07;
-    if(ball.smash)errP+=0.1;
-  }else{
-    errP=timing==="late"?0.07:(timing==="early"?0.03:0)
-      +Math.max(0,rallyHits-8)*0.004;
+    errP=d.errP*(timing==="just"?0.6:1.3)+Math.max(0,rallyHits-3)*0.022;
+    if(Math.abs(p.vx)>6)errP+=0.06;
+    if(Math.abs(p.x)>10.4)errP+=0.03;
     if(ball.special)errP+=0.05;
+    if(ball.smash)errP+=0.07;
+  }else{
+    errP=timing==="late"?0.04:(timing==="early"?0.015:0)
+      +Math.max(0,rallyHits-8)*0.003;
+    if(ball.special)errP+=0.03;
   }
-  if(type==="drop"&&Math.abs(p.x)>8.6)errP+=0.13;      /* deep drop is risky */
-  if(type==="drop"&&ball.y<0.55)errP+=0.08;
-  if(tired)errP+=0.07;
+  if(type==="drop"&&Math.abs(p.x)>8.6)errP+=0.08;      /* deep drop is risky */
+  if(type==="drop"&&ball.y<0.55)errP+=0.05;
+  if(tired)errP+=0.04;
   if(affinity)errP*=0.65;
   if(opts.special)errP=0;
   var willErr=Math.random()<errP;
@@ -1366,25 +1366,25 @@ function doShot(side,opts){
     pow=1;ball.special=sp;ball.specialSide=side;
     if(sp==="drop"){            /* わかこ: ネット際に小さく落ち、バウンドで止まる */
       type="drop";tx=dir*rand(0.95,1.7);tz=(ball.z>=0?-1:1)*rand(.78,.95);
-      T=clamp(Math.abs(tx-ball.x)/14,.6,.9);gravMul=.92;spin=-1;
+      T=clamp(Math.abs(tx-ball.x)/11,.78,1.05);gravMul=.92;spin=-1;
     }else if(sp==="onaraServe"){ /* ゆうすけ: 打った後も加速するドライブ */
-      type="flat";tx=dir*rand(9.5,10.7);tz=rand(-.8,.8);T=.68;
-      gravMul=1.02;spin=.2;accel=8;
+      type="flat";tx=dir*rand(9.5,10.7);tz=rand(-.8,.8);T=.82;
+      gravMul=1.02;spin=.2;accel=6;
       p.vx+=dir*3.4;spawnBurst(p.x-dir*.6,1.1,20,"#86efac",4);
     }else if(sp==="snipe"){     /* かつのり: ライン際を狙う正確な一撃 */
       type="flat";tx=dir*rand(10.45,10.85);
       tz=(opp.x*dir>8.8?(Math.random()<.5?-1:1):(ball.z>=0?-1:1))*rand(.84,.94);
-      T=.64;gravMul=1.04;spin=.35;
+      T=.8;gravMul=1.04;spin=.35;
     }else if(sp==="lob"){       /* あつこ: 高く上がり落下点が読みにくい */
-      type="lob";tx=dir*rand(9.8,10.8);tz=rand(-.7,.7);T=1.48;
+      type="lob";tx=dir*rand(9.8,10.8);tz=rand(-.7,.7);T=1.6;
       gravMul=.84;spin=.3;curve=(ball.z>=0?-1:1)*1.4;
     }else if(sp==="spin"){      /* ゆきこ: 大きく曲がりバウンドで横に跳ねる */
-      type="topspin";tx=dir*rand(8.8,10.3);tz=rand(-.45,.45);T=.92;
-      gravMul=1.05;spin=.85;curve=(ball.z>=0?-1:1)*8.5;
+      type="topspin";tx=dir*rand(8.8,10.3);tz=rand(-.45,.45);T=1.05;
+      gravMul=1.05;spin=.85;curve=(ball.z>=0?-1:1)*7;
       spawnBurst(ball.x,ball.y,22,"#fda4af",5);
     }else{                      /* じゅん: 跳び上がって叩き込むスマッシュ */
       type="smash";tx=dir*rand(3.9,6.4);tz=(Math.random()<.5?-1:1)*rand(.35,.85);
-      T=.4;gravMul=1.18;spin=.5;
+      T=.52;gravMul=1.18;spin=.5;
       if(p.onGround){p.y=Math.max(p.y,.5);p.vy=5.2;p.onGround=false;}
       ball.y=Math.max(ball.y,2.95);
     }
@@ -1393,42 +1393,42 @@ function doShot(side,opts){
   }else if(type==="smash"){
     label="スマッシュ！";pow=1;spin=.4;gravMul=1.12;
     tx=dir*rand(4.6,8.2);tz=(Math.random()<.5?-1:1)*rand(.3,.85);
-    T=clamp(Math.abs(tx-ball.x)/30,.3,.55);
+    T=clamp(Math.abs(tx-ball.x)/23,.42,.68);
     addShake(7,dir,-.35);
     spawnBurst(ball.x,ball.y,26,"#ffe45e",9,{z:ball.z,streak:true});
   }else if(type==="volley"){
     label="ボレー！";pow=.82;spin=-.25;
     tx=dir*rand(5.6,9.6);tz=(ball.z>=0?-1:1)*rand(.55,.92);
-    T=clamp(Math.abs(tx-ball.x)/(29*powMul),.32,.58);
+    T=clamp(Math.abs(tx-ball.x)/(21*powMul),.48,.78);
     if(willErr)tz=(ball.z>=0?-1:1)*rand(1.2,1.5);
   }else if(type==="drop"){
     label="ドロップ！";pow=.42;spin=-.75;gravMul=.94;
     tx=dir*(affinity?rand(1.15,2.3):rand(1.4,2.9));
     tz=(ball.z>=0?-1:1)*rand(.6,.95);
-    T=clamp(Math.abs(tx-ball.x)/(13.5*powMul),.62,1.0);
+    T=clamp(Math.abs(tx-ball.x)/(11*powMul),.78,1.18);
     if(willErr)tx=dir*rand(.15,.85);       /* netted / too short */
   }else if(type==="lob"){
     label="ロブ！";pow=.5;spin=.3;gravMul=.9;
     tx=dir*rand(9.7,10.95);tz=rand(-.75,.75);
-    T=rand(1.16,1.34);
+    T=rand(1.3,1.48);
     if(willErr)tx=dir*rand(11.9,13.0);                     /* long */
     p.stamina=clamp(p.stamina+4,0,100);                    /* time to recover */
   }else if(type==="topspin"){
     label="トップスピン！";pow=.78;spin=1;gravMul=1.3;
     tx=dir*(atNet?rand(4.2,6.2):rand(6.4,8.6));
     tz=(ball.z>=0?-1:1)*rand(.65,.95);
-    T=clamp(Math.abs(tx-ball.x)/(25.5*powMul),.52,.95);
+    T=clamp(Math.abs(tx-ball.x)/(20*powMul),.68,1.12);
     if(willErr)tz=(ball.z>=0?-1:1)*rand(1.25,1.55);       /* wide */
   }else if(type==="slice"){
     label="スライス";pow=.52;spin=-1;gravMul=.76;
     tx=dir*rand(9.0,10.6);tz=(ball.z>=0?1:-1)*rand(.5,.9);
-    T=clamp(Math.abs(tx-ball.x)/(17.5*powMul),.75,1.25);
+    T=clamp(Math.abs(tx-ball.x)/(15*powMul),.88,1.35);
     if(willErr)tx=dir*rand(11.8,13.2);
   }else{ /* flat */
     label="フラット！";pow=.92;spin=.25;gravMul=1.06;
     tx=dir*rand(9.5,10.85);
     tz=(opp.x*dir>8.6?(Math.random()<.5?-1:1):(ball.z>=0?-1:1))*rand(.5,.9);
-    T=clamp(Math.abs(tx-ball.x)/(29*powMul),.44,.95);
+    T=clamp(Math.abs(tx-ball.x)/(22*powMul),.6,1.15);
     if(willErr){if(Math.random()<.5)tx=dir*rand(11.8,12.9);else tz=(ball.z>=0?-1:1)*rand(1.25,1.55);}
   }
   ball.x=p.x+dir*Math.max(1.02,dx);   /* contact point, avoids body clipping */
@@ -1445,7 +1445,7 @@ function doShot(side,opts){
   ball.netTouch=false;
   ball.touched=true;
   rallyHits++;
-  var cost={topspin:6,slice:3,drop:3,lob:4,flat:6,volley:4,smash:9,special:10}[type]||4;
+  var cost={topspin:5,slice:2,drop:2,lob:3,flat:5,volley:3,smash:7,special:8}[type]||3;
   p.stamina=clamp(p.stamina-cost,0,100);
   p.prep=0;
   opp.splitT=0.24;                                        /* split step */
@@ -1474,7 +1474,7 @@ function doShot(side,opts){
   updateHud();
 }
 function serveGaugeValue(){
-  var speed=(serveCount===1?0.88:0.72);
+  var speed=(serveCount===1?0.72:0.6);
   var t=(serveGaugeT*speed)%2;
   return t<1?t:2-t;
 }
@@ -1485,12 +1485,12 @@ function doServe(side,opts){
   if(opts.special)v=0.8;
   else if(typeof opts.power==="number")v=opts.power;
   else v=serveGaugeValue();
-  var sweetLo=serveCount===1?0.62:0.48, sweetHi=serveCount===1?0.88:0.84;
+  var sweetLo=serveCount===1?0.55:0.42, sweetHi=serveCount===1?0.9:0.86;
   var sweetServe=!opts.special&&v>=sweetLo&&v<=sweetHi;
   var fault=false,faultKind="";
   if(!opts.special&&v>sweetHi){
     var over=(v-sweetHi)/(1-sweetHi);
-    if(Math.random()<over*0.95){fault=true;faultKind=Math.random()<.5?"long":"net";}
+    if(Math.random()<over*0.75){fault=true;faultKind=Math.random()<.5?"long":"net";}
   }
   var tzSide=(pointNo%2===0?1:-1);
   var tx,tz,T,gravMul=1,spin=.2,curve=0,accel=0,type="flat";
@@ -1499,24 +1499,24 @@ function doServe(side,opts){
   if(opts.special){
     var sp=c.special;
     ball.special=sp;ball.specialSide=side;
-    if(sp==="drop"){type="drop";tx=dir*rand(1.9,2.9);tz=tzSide*rand(.55,.9);T=.8;gravMul=.92;spin=-1;}
-    else if(sp==="onaraServe"){tx=dir*rand(5.2,6.15);tz=tzSide*rand(.5,.85);T=.44;accel=11;spin=.15;
+    if(sp==="drop"){type="drop";tx=dir*rand(1.9,2.9);tz=tzSide*rand(.55,.9);T=.92;gravMul=.92;spin=-1;}
+    else if(sp==="onaraServe"){tx=dir*rand(5.2,6.15);tz=tzSide*rand(.5,.85);T=.56;accel=8;spin=.15;
       spawnBurst(p.x-dir*.6,1.2,24,"#86efac",4.5);}
-    else if(sp==="snipe"){tx=dir*rand(5.95,6.3);tz=tzSide*rand(.8,.92);T=.52;spin=.35;}
-    else if(sp==="lob"){type="lob";tx=dir*rand(5.4,6.2);tz=tzSide*rand(.4,.8);T=1.06;gravMul=.85;spin=.7;}
-    else if(sp==="spin"){type="topspin";tx=dir*rand(5.0,6.0);tz=tzSide*rand(.25,.6);T=.78;
-      spin=.85;curve=-tzSide*8;}
-    else{type="smash";tx=dir*rand(5.3,6.2);tz=tzSide*rand(.45,.85);T=.46;gravMul=1.12;spin=.5;}
+    else if(sp==="snipe"){tx=dir*rand(5.95,6.3);tz=tzSide*rand(.8,.92);T=.64;spin=.35;}
+    else if(sp==="lob"){type="lob";tx=dir*rand(5.4,6.2);tz=tzSide*rand(.4,.8);T=1.18;gravMul=.85;spin=.7;}
+    else if(sp==="spin"){type="topspin";tx=dir*rand(5.0,6.0);tz=tzSide*rand(.25,.6);T=.9;
+      spin=.85;curve=-tzSide*6.5;}
+    else{type="smash";tx=dir*rand(5.3,6.2);tz=tzSide*rand(.45,.85);T=.58;gravMul=1.12;spin=.5;}
     addShake(5.5,dir,-.25);
     spawnBurst(ball.x,ball.y,30,c.color,8,{z:ball.z,streak:true});
     floater(p.x,4.4,c.specialName,c.accent,true);
   }else{
     var pow01=clamp(v,0,1);
-    var speed=lerp(13.5,26,pow01)*p.prm.power*(serveCount===2?0.88:1);
+    var speed=lerp(11.5,21.5,pow01)*p.prm.power*(serveCount===2?0.84:1);
     tx=dir*rand(4.2,6.1);
     tz=tzSide*rand(.35,.85);
     if(fault&&faultKind==="long")tx=dir*rand(7.4,8.8);
-    T=clamp(Math.abs(tx-ball.x)/speed,.42,1.1);
+    T=clamp(Math.abs(tx-ball.x)/speed,.55,1.2);
     var label;
     if(serveCount===2){type="topspin";spin=.85;gravMul=1.22;label="キックサーブ";}
     else if(v<sweetLo){type="slice";spin=-.65;gravMul=.85;curve=-tzSide*2.4;label="スライスサーブ";}
@@ -1541,7 +1541,7 @@ function doServe(side,opts){
   p.swingKind="serve";p.swingDur=0.62;p.swingT=0.3;p.swingCd=0.45;
   p.y=Math.max(p.y,0.34);p.vy=1.0;p.onGround=false;
   p.vx+=dir*1.7;
-  p.stamina=clamp(p.stamina-(opts.special?8:5),0,100);
+  p.stamina=clamp(p.stamina-(opts.special?6:4),0,100);
   P[1-side].splitT=0.24;
   $("serveGauge").classList.remove("show");
   if(opts.special)playEvent("specialShot",c.special);
@@ -1652,12 +1652,12 @@ function stepBall(dt){
       /* bounce character by spin / shot type (clay court) */
       var rest=0.74,vxKeep=0.86,vzKeep=0.86;
       var hdir=ball.lastHitter>=0?dirOf(ball.lastHitter):1;
-      if(ball.shotType==="drop"){rest=0.36;vxKeep=0.34;vzKeep=0.5;ball.vx-=hdir*0.9;}
-      else if(ball.shotType==="slice"){rest=0.42;vxKeep=0.95;vzKeep=0.9;
+      if(ball.shotType==="drop"){rest=0.48;vxKeep=0.45;vzKeep=0.5;ball.vx-=hdir*0.6;}
+      else if(ball.shotType==="slice"){rest=0.5;vxKeep=0.92;vzKeep=0.9;
         if(phase==="rally")playEvent("skid");}
       else if(ball.shotType==="topspin"){rest=0.92;vxKeep=0.9;ball.vx+=hdir*0.7;}
       else if(ball.shotType==="lob"){rest=0.88;vxKeep=0.72;}
-      else if(ball.shotType==="smash"){rest=0.62;vxKeep=0.8;}
+      else if(ball.shotType==="smash"){rest=0.7;vxKeep=0.8;}
       if(ball.special==="spin"&&ball.bounces===1){
         vzKeep=0.9;ball.vz+=Math.sign(ball.curve||1)*3.4;rest=0.82;
         spawnBurst(ball.x,0.5,14,"#fda4af",4);
@@ -1665,7 +1665,7 @@ function stepBall(dt){
       if(ball.special==="onaraServe")vxKeep=1.0;
       if(ball.special==="snipe")vxKeep=0.93;
       ball.vy=-ball.vy*rest;
-      if(Math.abs(ball.vy)<0.9)ball.vy=0.9;
+      if(Math.abs(ball.vy)<1.35)ball.vy=1.35;
       ball.vx*=vxKeep;ball.vz*=vzKeep;
       ball.curve=0;ball.accel=0;ball.gravMul=1;
       ball.spin*=0.35;
@@ -1813,10 +1813,10 @@ function movePlayer(p,move,dt,speedMul){
   /* acceleration vs braking: clay-court slide when stopping / reversing */
   var reversing=(move!==0&&prevVx!==0&&Math.sign(move)!==Math.sign(prevVx)&&Math.abs(prevVx)>2.5);
   var rate;
-  if(!p.onGround)rate=24;
-  else if(reversing)rate=54;
-  else if(move===0)rate=Math.abs(prevVx)>6.5?30:46;   /* fast stop slides */
-  else rate=37;
+  if(!p.onGround)rate=32;
+  else if(reversing)rate=68;
+  else if(move===0)rate=Math.abs(prevVx)>6.5?38:56;   /* fast stop slides */
+  else rate=52;   /* quick first step: beginners make it in time */
   p.vx+=clamp(move*maxV-p.vx,-rate*dt,rate*dt);
   if(move!==0)p.face=move>0?1:-1;
   else if(phase==="rally"||phase==="serve")p.face=dir;
@@ -1848,9 +1848,9 @@ function movePlayer(p,move,dt,speedMul){
   /* stamina: sprinting drains, standing recovers */
   if(phase==="rally"||phase==="serve"){
     var sp=Math.abs(p.vx);
-    if(sp>6.5)p.stamina=clamp(p.stamina-(sp-6.5)*dt*1.45,0,100);
-    else if(sp<1.3)p.stamina=clamp(p.stamina+7*dt,0,100);
-    else p.stamina=clamp(p.stamina+1.1*dt,0,100);
+    if(sp>7.5)p.stamina=clamp(p.stamina-(sp-7.5)*dt*1.15,0,100);
+    else if(sp<1.3)p.stamina=clamp(p.stamina+9*dt,0,100);
+    else p.stamina=clamp(p.stamina+1.6*dt,0,100);
   }
   /* jump arc + landing sink */
   if(!p.onGround||p.y>0){
@@ -1943,7 +1943,7 @@ function aiControl(side,dt){
             var opp=P[1-side],roll=Math.random();
             if(Math.abs(opp.x)<4.6&&ball.y>0.7&&roll<0.4)p.intentOverride="lob";
             else if(p.stamina<26&&roll<0.42)p.intentOverride="lob";
-            else if(rallyHits>=2&&Math.abs(opp.x)>8.8&&Math.abs(p.x)<5.4&&ball.y>0.85&&roll<0.38)
+            else if(rallyHits>=2&&Math.abs(opp.x)>8.8&&Math.abs(p.x)<7.4&&ball.y>0.85&&roll<(d.dropP||0.3))
               p.intentOverride="drop";
             else if(ball.y<1.05&&roll<0.34)p.intentOverride="slice";
             else if(roll<0.52)p.intentOverride="topspin";
@@ -2159,9 +2159,9 @@ function pressAction(side,action){
   if(phase!=="rally"||!ball||ball.held)return;
   var incoming=ball.lastHitter>=0&&ball.lastHitter!==side;
   var dx=(ball.x-p.x)*dir;
-  var bufferT=clamp((dx-1.15)/Math.max(4,Math.abs(ball.vx))+0.2,.36,.62);
+  var bufferT=clamp((dx-1.15)/Math.max(4,Math.abs(ball.vx))+0.35,.5,.95);
   if(action==="special"){
-    if(p.gauge>=100&&incoming&&dx<7.2&&dx>-1.2&&!ballReachable(side,1.1)){
+    if(p.gauge>=100&&incoming&&dx<9.5&&dx>-1.5&&!ballReachable(side,1.1)){
       hitBuffer[side]={t:bufferT,special:true,move:p.inputMove};
       return;
     }
@@ -2170,7 +2170,7 @@ function pressAction(side,action){
   }
   if(ballReachable(side,0)&&p.swingCd<=0){
     if(tryHit(side,{}))hitBuffer[side]=null;
-  }else if(incoming&&dx<7.2&&dx>-1.2){
+  }else if(incoming&&dx<9.5&&dx>-1.5){
     hitBuffer[side]={t:bufferT,special:false,move:p.inputMove};
   }else{
     tryHit(side,{});   /* whiff swing feedback */
@@ -2183,11 +2183,11 @@ function stepHitBuffers(dt){
     buf.t-=dt;
     var p=P[side],dir=dirOf(side);
     var dx=ball?(ball.x-p.x)*dir:99;
-    if(buf.t<=0||phase!=="rally"||!ball||ball.held||ball.lastHitter===side||dx<-1.15){
+    if(buf.t<=0||phase!=="rally"||!ball||ball.held||ball.lastHitter===side||dx<-1.55){
       hitBuffer[side]=null;continue;
     }
     if(p.inputMove!==0)buf.move=p.inputMove;   /* latest direction = latest shot choice */
-    if(dx<=1.5&&p.swingCd<=0&&ballReachable(side,buf.special?1.1:0.15)){
+    if(dx<=1.75&&p.swingCd<=0&&ballReachable(side,buf.special?1.1:0.15)){
       hitBuffer[side]=null;
       if(buf.special){trySpecial(side);}
       else{
@@ -2219,7 +2219,7 @@ function updateServeGaugeUI(){
   var el=$("serveGauge");
   el.classList.toggle("show",!!show);
   if(!show)return;
-  var lo=serveCount===1?62:48,hi=serveCount===1?88:84;
+  var lo=serveCount===1?55:42,hi=serveCount===1?90:86;
   var sweet=$("serveSweet");
   sweet.style.left=lo+"%";sweet.style.width=(hi-lo)+"%";
   var v=(mode==="guest")?guestServeV:serveGaugeValue();
@@ -2812,10 +2812,10 @@ function drawLandingMarker(){
   }
   var cx=sx(land.x+wobX),cy=groundYAt(clamp(land.z+wobZ,-1.3,1.3));
   var pulse=1+Math.sin(now*10)*0.16;
-  var rx=SCALE*0.62*pulse,ry=rx*0.36;
+  var rx=SCALE*0.78*pulse,ry=rx*0.36;
   ctx.save();
   ctx.strokeStyle=inCourt?"#ffe45e":"#ff5147";
-  ctx.lineWidth=3.5;
+  ctx.lineWidth=4.5;
   ctx.shadowColor=inCourt?"rgba(255,228,94,.9)":"rgba(255,81,71,.9)";
   ctx.shadowBlur=12;
   ctx.beginPath();ctx.ellipse(cx,cy,rx,ry,0,0,TAU);ctx.stroke();
